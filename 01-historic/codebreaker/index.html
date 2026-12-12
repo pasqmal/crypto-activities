@@ -80,6 +80,8 @@ input[type=range]{accent-color:var(--gold); width:260px}
 .kas th{font-family:Inter,sans-serif; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold)}
 .kas .f{display:inline-block; min-width:22px; text-align:center; border-radius:5px; margin-right:3px; padding:0 3px; color:var(--muted)}
 .kas .f.y{background:rgba(212,168,90,.18); color:var(--gold)}
+.how{margin:4px 0 10px; padding:10px 16px; border:1px solid var(--line); border-radius:12px; background:var(--card2); font-size:15px}
+.how summary{color:var(--gold)}
 .cols{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin-top:12px}
 .col{border:1px solid var(--line); border-radius:14px; background:var(--card2); padding:10px 12px}
 .col .hd{display:flex; align-items:center; justify-content:space-between; font-size:13px}
@@ -123,8 +125,16 @@ input[type=range]{accent-color:var(--gold); width:260px}
 
   <h3>A. How long is the key?</h3>
   <p><b>Clue 1, Kasiski:</b> repeated chunks of ciphertext are often the same plaintext encrypted at the same point of the key, so the distance between them is a multiple of the key length.</p>
+  <details class="how"><summary>How is this computed?</summary>
+  <p>Find every three‑letter chunk (trigram) that appears more than once in the ciphertext (letters only) and write down the distances between its occurrences. Two occurrences line up with the key in the same way only if their distance is a multiple of the key length <i>L</i>, so the true <i>L</i> divides most of the distances. The table ticks which small numbers divide each distance and totals them: the key length is usually the largest number with a high total (its divisors score highly too, so 7 brings along nothing, but 6 brings 2 and 3). Some repeats are coincidences, so look for the trend, not for a perfect fit.</p>
+  </details>
   <div id="vKas"></div>
   <p><b>Clue 2, index of coincidence:</b> split the text into <i>L</i> columns (every <i>L</i>‑th letter). If <i>L</i> is the key length, each column is a plain Caesar cipher and looks like English (IoC ≈ 0.066). Otherwise it looks random (IoC ≈ 0.038). <b>Click a bar to choose the key length.</b></p>
+  <details class="how"><summary>How is the IoC computed?</summary>
+  <p>The <b>index of coincidence</b> is the probability that two letters picked at random from a text (without replacement) are the same letter. If the text has <i>N</i> letters and letter <i>i</i> appears <i>n<sub>i</sub></i> times:</p>
+  <p style="text-align:center; font-family:'JetBrains Mono',monospace; color:var(--gold)">IoC = Σ<sub>i=A..Z</sub> n<sub>i</sub>(n<sub>i</sub> − 1) / ( N(N − 1) )</p>
+  <p>For English text this is about 0.066, because some letters (E, T, A) are very common. For uniformly random letters it is 1/26 ≈ 0.038. A Caesar shift only relabels letters, so it does not change the IoC. For each candidate length <i>L</i>, the chart splits the ciphertext into <i>L</i> columns (letters 1, 1+L, 1+2L, … go in column 1, and so on), computes the IoC of each column and plots the average. At the right <i>L</i> (and its multiples) every column is a Caesar‑shifted piece of English, so the average jumps to about 0.066.</p>
+  </details>
   <svg id="vIocChart" class="chart clickable" viewBox="0 0 780 180"></svg>
 
   <h3>B. Crack each column</h3>
