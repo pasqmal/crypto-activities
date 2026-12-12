@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Codebreaker’s Desk · Caesar and Vigenère</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060a13; --card:#0b1120; --card2:#0e1628; --line:rgba(226,205,160,.16);
+  --cream:#efe6d2; --text:#c9c2b2; --muted:#8a8577; --gold:#d4a85a; --red:#e2525c; --teal:#5fd0d8;
+}
+*{box-sizing:border-box}
+body{margin:0; min-height:100vh; color:var(--text); background:
+  radial-gradient(ellipse at 50% -10%, rgba(95,208,216,.07), transparent 55%),
+  radial-gradient(ellipse at 90% 110%, rgba(212,168,90,.06), transparent 50%), var(--bg);
+  font-family:Inter, system-ui, -apple-system, "Segoe UI", sans-serif; font-size:17px; line-height:1.6; padding:28px 16px 60px}
+.scroll{max-width:1100px; margin:0 auto}
+.hero{position:relative; overflow:hidden; border:1px solid var(--line); border-radius:26px; padding:46px 44px 38px;
+  background:
+    radial-gradient(circle at 82% 30%, rgba(212,168,90,.16), transparent 35%),
+    radial-gradient(circle at 70% 80%, rgba(95,208,216,.08), transparent 40%),
+    linear-gradient(180deg,#0d1426,#070b15)}
+.hero::after{content:"ᚠ ᛟ ᚱ ᛞ ᚷ ᛉ"; position:absolute; right:40px; bottom:26px; color:rgba(212,168,90,.35); letter-spacing:10px; font-size:18px}
+.kicker{display:flex; justify-content:space-between; gap:12px; font-weight:700; letter-spacing:.18em; font-size:13px; color:var(--gold); text-transform:uppercase}
+.kicker .wk{color:var(--gold)}
+h1{font-family:Newsreader, "Libre Caslon Text", Georgia, serif; font-weight:500; font-size:50px; line-height:1.1; color:var(--cream); margin:.35em 0 .2em}
+.sub{color:var(--text); margin:0; max-width:720px}
+.divider{display:none}
+.card{border:1px solid var(--line); border-radius:22px; background:var(--card); padding:26px 30px; margin-top:22px}
+h2{font-family:Newsreader, Georgia, serif; font-weight:500; font-size:30px; color:var(--cream); margin:0 0 .4em}
+h2 .num{display:block; font-family:Inter,system-ui,sans-serif; font-size:13px; font-weight:700; letter-spacing:.18em; color:var(--gold); text-transform:uppercase; margin-bottom:4px}
+p{margin:.4em 0 .8em}
+b{color:var(--cream)}
+i{color:var(--cream)}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; font-size:.85em; color:var(--gold)}
+.lore{margin-top:22px; border:1px solid var(--line); border-left:3px solid var(--gold); border-radius:14px; padding:16px 22px;
+  background:var(--card2); font-family:Newsreader,Georgia,serif; font-style:italic; font-size:20px; color:var(--cream)}
+.controls{display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; margin:16px 0 6px; padding:14px 16px;
+  border:1px solid var(--line); border-radius:16px; background:var(--card2)}
+.controls label{display:flex; align-items:center; gap:8px; cursor:pointer}
+button,.btn{font-family:Inter,system-ui,sans-serif; font-weight:700; font-size:13px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--cream); background:transparent; border:1px solid rgba(239,230,210,.35); border-radius:999px; padding:9px 18px; cursor:pointer}
+button:hover,.btn:hover{border-color:var(--gold); color:var(--gold)}
+button.alt::after{content:" →"; color:var(--red)}
+select{font:inherit; background:#070b15; color:var(--cream); border:1px solid var(--line); border-radius:10px; padding:6px 10px}
+input[type=checkbox]{accent-color:var(--gold)}
+input[type=file]{display:none}
+.keybox{font-family:"JetBrains Mono",monospace; font-size:13px; color:var(--gold); background:#05080f; border:1px solid var(--line); padding:4px 10px; border-radius:8px}
+.panes{display:grid; grid-template-columns:repeat(3,1fr); gap:22px; margin-top:18px}
+.pane{text-align:left}
+.frame{border:1px solid var(--line); border-radius:18px; overflow:hidden; background:#000}
+.frame canvas{display:block; width:100%; height:auto; image-rendering:pixelated}
+.caption{font-family:Newsreader,Georgia,serif; font-size:24px; color:var(--cream); margin-top:12px}
+.stat{font-size:14px; color:var(--muted)}
+.stat b{color:var(--gold)}
+.quest{counter-reset:q; list-style:none; padding:0; margin:0}
+.quest li{counter-increment:q; position:relative; padding:14px 16px 14px 62px; margin:10px 0; border:1px solid var(--line); border-radius:14px; background:var(--card2)}
+.quest li::before{content:counter(q,decimal-leading-zero); position:absolute; left:18px; top:15px; font-family:"JetBrains Mono",monospace; color:var(--gold)}
+summary{cursor:pointer; color:var(--red); font-weight:700; font-size:13px; letter-spacing:.14em; text-transform:uppercase; margin-top:6px}
+details[open] summary{margin-bottom:6px}
+.blockrow{display:flex; gap:4px; flex-wrap:wrap; margin:6px 0 12px}
+.blk{font-family:"JetBrains Mono",monospace; font-size:12px; padding:4px 7px; border-radius:6px; color:#fff}
+footer{margin-top:30px; text-align:center; font-size:13px; color:var(--muted); letter-spacing:.08em}
+@media (max-width:820px){.panes{grid-template-columns:1fr} .hero{padding:32px 22px} h1{font-size:36px} .card{padding:22px 18px}}
+h3{font-family:Newsreader,Georgia,serif; font-weight:500; font-size:22px; color:var(--cream); margin:1.2em 0 .3em}
+textarea{width:100%; font-family:"JetBrains Mono",monospace; font-size:14px; line-height:1.6; color:var(--cream); background:#070b15; border:1px solid var(--line); border-radius:14px; padding:12px 14px; resize:vertical; letter-spacing:.04em}
+input[type=range]{accent-color:var(--gold); width:260px}
+.chart{width:100%; height:auto; display:block; margin:10px 0; background:#070b15; border:1px solid var(--line); border-radius:14px}
+.chart text{font-family:"JetBrains Mono",monospace; font-size:12px; fill:var(--muted)}
+.chart .lbl{fill:var(--text)}
+.clickable .hit{cursor:pointer}
+.clickable .hit:hover rect.bar{filter:brightness(1.3)}
+.plain{margin-top:14px; padding:14px 18px; border-radius:14px; border:1px solid var(--line); background:var(--card2); font-family:"JetBrains Mono",monospace; font-size:14px; line-height:1.7; color:var(--cream); letter-spacing:.03em; white-space:pre-wrap}
+.plain .lbl{display:block; font-family:Inter,sans-serif; font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); margin-bottom:4px}
+.bx-sep{flex:1}
+.kas{font-family:"JetBrains Mono",monospace; font-size:13px; border-collapse:collapse; width:100%; margin:6px 0}
+.kas td,.kas th{border-bottom:1px solid var(--line); padding:5px 8px; text-align:left}
+.kas th{font-family:Inter,sans-serif; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold)}
+.kas .f{display:inline-block; min-width:22px; text-align:center; border-radius:5px; margin-right:3px; padding:0 3px; color:var(--muted)}
+.kas .f.y{background:rgba(212,168,90,.18); color:var(--gold)}
+.cols{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin-top:12px}
+.col{border:1px solid var(--line); border-radius:14px; background:var(--card2); padding:10px 12px}
+.col .hd{display:flex; align-items:center; justify-content:space-between; font-size:13px}
+.col .hd b{font-family:"JetBrains Mono",monospace; font-size:20px; color:var(--gold)}
+.col button{padding:4px 10px; font-size:12px; letter-spacing:.05em}
+.col svg{width:100%; height:auto; display:block; margin-top:6px}
+</style>
+</head>
+<body>
+<main class="scroll">
+  <header class="hero">
+    <div class="kicker"><span>Lecture 1 · Historic crypto</span><span class="wk"><a href="../../" style="color:inherit;text-decoration:none">← All activities</a></span></div>
+    <h1>The Codebreaker’s Desk</h1>
+    <p class="sub">Two intercepted letters, two classical ciphers, and the one weapon that beats them both: counting letters.</p>
+  </header>
+
+  <p class="lore">Two letters were taken from a courier at the mountain pass. The first is short and its author was careless. The second is long, and its author believed no one could ever read it. You have a candle, a pencil, and the knowledge that in English the letter E is everywhere.</p>
+
+  <section class="card">
+  <h2><span class="num">Step 1 · The careless letter</span>Break a Caesar cipher</h2>
+  <p>A Caesar cipher shifts every letter by the same amount. Drag the slider to try a shift. The <b style="color:var(--gold)">gold bars</b> show how often each letter appears in your decryption; the <b style="color:var(--teal)">teal ticks</b> show how often it appears in normal English. When they line up, read the text.</p>
+  <textarea id="cIn" spellcheck="false" rows="4"></textarea>
+  <div class="controls">
+    <label>Shift back by <input type="range" id="cShift" min="0" max="25" value="0"> <span id="cShiftV" class="keybox">0</span></label>
+    <span class="bx-sep"></span>
+    <button id="cScores">Show the scores</button>
+  </div>
+  <svg id="cChart" class="chart" viewBox="0 0 780 190"></svg>
+  <div id="cScoreWrap" style="display:none">
+    <p class="stat">Chi‑squared distance from English for every possible shift (lower is more English‑like). A computer just tries all 26 keys and picks the lowest.</p>
+    <svg id="cScoreChart" class="chart" viewBox="0 0 780 130"></svg>
+  </div>
+  <div class="plain" id="cOut"></div>
+  </section>
+
+  <section class="card">
+  <h2><span class="num">Step 2 · The proud letter</span>Break a Vigenère cipher</h2>
+  <p>Vigenère uses a secret <b>keyword</b>: each letter of the key gives a different Caesar shift, used in turn. The same plaintext letter now hides behind several ciphertext letters, so the single frequency chart flattens out. Here is the letter:</p>
+  <textarea id="vIn" spellcheck="false" rows="7"></textarea>
+  <div class="stat" id="vIoc"></div>
+
+  <h3>A. How long is the key?</h3>
+  <p><b>Clue 1, Kasiski:</b> repeated chunks of ciphertext are often the same plaintext encrypted at the same point of the key, so the distance between them is a multiple of the key length.</p>
+  <div id="vKas"></div>
+  <p><b>Clue 2, index of coincidence:</b> split the text into <i>L</i> columns (every <i>L</i>‑th letter). If <i>L</i> is the key length, each column is a plain Caesar cipher and looks like English (IoC ≈ 0.066). Otherwise it looks random (IoC ≈ 0.038). <b>Click a bar to choose the key length.</b></p>
+  <svg id="vIocChart" class="chart clickable" viewBox="0 0 780 180"></svg>
+
+  <h3>B. Crack each column</h3>
+  <p>Each column is a Caesar cipher. Use ◀ ▶ to change that column’s key letter until its bars match English, or let the computer score the 26 options.</p>
+  <div class="controls" style="margin-top:6px">
+    <span>Key: <span id="vKey" class="keybox"></span></span>
+    <span class="bx-sep"></span>
+    <button id="vAuto">Solve all columns</button>
+    <button id="vZero">Reset key</button>
+  </div>
+  <div id="vCols" class="cols"></div>
+  <div class="plain" id="vOut"></div>
+  </section>
+
+  <section class="card">
+  <h2><span class="num">Step 3</span>Questions for the expedition</h2>
+  <ol class="quest">
+    <li>How many keys does a Caesar cipher have? Why is that the real weakness, even before we look at frequencies?
+      <details><summary>Lantern hint</summary>Only 25 useful shifts, so anyone can just try them all (exhaustive key search). A cipher’s key space must be far too large to search: today at least 2<sup>128</sup>.</details></li>
+    <li>A general substitution cipher (any permutation of the alphabet) has 26! ≈ 4·10<sup>26</sup> keys, about 2<sup>88</sup>. Why is it still easy to break?
+      <details><summary>Lantern hint</summary>It maps each plaintext letter to one fixed ciphertext letter, so the letter frequencies survive, just relabelled. A large key space is necessary but not sufficient: the ciphertext must not leak the plaintext’s structure.</details></li>
+    <li>Why does the IoC of the whole Vigenère ciphertext come out lower than English, and what happens to it as the key gets longer?
+      <details><summary>Lantern hint</summary>Each plaintext letter is spread over several ciphertext letters, which flattens the frequencies towards uniform (0.038). Longer keys flatten more, but each column then has fewer letters to analyse.</details></li>
+    <li>Paste your own ciphertext into the Vigenère box, encrypted with a 20‑letter key, and only a couple of sentences long. Can you still break it? What if the key were random and as long as the message?
+      <details><summary>Lantern hint</summary>With few letters per column the statistics stop working. A truly random key as long as the message, used only once, is the <b>one‑time pad</b>, which is perfectly secret (Shannon, 1949). Its problem is practical: sharing and never reusing that much key.</details></li>
+    <li>Kasiski found repeated chunks because the same plaintext met the same part of the key. Which idea from modern block ciphers fixes exactly this kind of leak?
+      <details><summary>Lantern hint</summary>Deterministic encryption leaks repeats. Modern modes add randomness (an IV or nonce) so that encrypting the same thing twice gives different ciphertexts: compare ECB and CBC in the Lecture 2 activity.</details></li>
+  </ol>
+  </section>
+  <footer>A lightweight activity for the security module · everything runs in your browser</footer>
+</main>
+
+<script>
+const EN=[8.2,1.5,2.8,4.3,12.7,2.2,2.0,6.1,7.0,0.15,0.77,4.0,2.4,6.7,7.5,1.9,0.095,6.0,6.3,9.1,2.8,0.98,2.4,0.15,2.0,0.074];
+const AZ='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const $=id=>document.getElementById(id);
+const letters=t=>t.toUpperCase().replace(/[^A-Z]/g,'');
+const counts=s=>{const c=new Array(26).fill(0); for(const ch of s) c[ch.charCodeAt(0)-65]++; return c;};
+const pct=c=>{const n=c.reduce((a,b)=>a+b,0)||1; return c.map(x=>100*x/n);};
+const shiftText=(t,k)=>t.toUpperCase().replace(/[A-Z]/g,ch=>AZ[(ch.charCodeAt(0)-65-k+26)%26]);
+function chi2(c,k){ // score of the column decrypted with shift k
+  const n=c.reduce((a,b)=>a+b,0)||1; let s=0;
+  for(let i=0;i<26;i++){const e=EN[i]/100*n, o=c[(i+k)%26]; s+=(o-e)*(o-e)/e;} return s;
+}
+const ioc=c=>{const n=c.reduce((a,b)=>a+b,0); if(n<2) return 0; return c.reduce((a,x)=>a+x*(x-1),0)/(n*(n-1));};
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e;}
+
+/* frequency chart: gold bars (observed %) with teal English ticks */
+function freqChart(svg,obs,W,H,opts={}){
+  svg.innerHTML=''; svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const pad=opts.small?4:14, bw=(W-2*pad)/26, top=opts.small?6:14, base=H-(opts.small?14:22), max=opts.small?16:14;
+  const y=v=>base-(Math.min(v,max)/max)*(base-top);
+  for(let i=0;i<26;i++){
+    const x=pad+i*bw;
+    el('rect',{x:x+bw*.15,y:y(obs[i]),width:bw*.7,height:base-y(obs[i]),rx:2,fill:'#d4a85a',opacity:.85},svg);
+    el('rect',{x:x+bw*.05,y:y(EN[i])-1.5,width:bw*.9,height:3,rx:1,fill:'#5fd0d8'},svg);
+    const t=el('text',{x:x+bw/2,y:H-(opts.small?2:6),'text-anchor':'middle',class:'lbl'},svg); t.textContent=AZ[i];
+    if(opts.small) t.setAttribute('style','font-size:9px');
+  }
+}
+
+/* ---------------- Caesar ---------------- */
+const CAESAR="HP SLGP CPLNSPO ESP ZWO WTMCLCJ LE OFDV. MPSTYO ESP ESTCO DSPWQ ZQ XLAD ESPCP TD L STOOPY OZZC, DPLWPO HTES CPO HLI LYO XLCVPO HTES L DTYRWP CFYP. ESP RFLCOD NSLYRP LE XTOYTRSE. HP RZ TY ESPY.", VIG="EHR TVTUTVR UIERLTU MLV ZZNNLXVEJ WNL SCQPR GAEE NYY ZTT NR NAEKMVQ. TTF PECYD WRKI CVYEQ PMKU WEGMIIF QRBF QVENHNGXJ, FAIRL EEQ VIAZW, VNNH BGI NETTGXR ZA L CVILVE EHNM MKF LUGASI OPLVXZVQ NOHEH ERGEE UI SEZKRG. QFFE OS MLVZ HEEX WZZALR LYSFEIGNXZBYS, NGH NR CENW XYRX BL VEEQWEYBKYG HIGAME NY HBNV, TBFNGBRX JSIPA WPZMOYL EGCPAEXH DBDT BYXVA LNQ FEKPSIAZ XYRX TB MLV PZMZHR CRETRKW FS EHR EEETFATX. FLG ZNR UYEQWE BY PVGEEEL VVFTSGXH VIPRL TXKRXPG. MLV FLMR FIJFLGR, PVZGEEA UC KUP SNFI YNYD, AXZVE CECXEKRO TUX WRZP PNMXVEY TJBGV. GSE YXXKRC E FXIDRO TB AMUR MEUBRU N OISYIIRYT FRQSBW ENVL KVXE VM EGCPAEXH. ZG HAF HRCL HHRG AV AZTVVIU GSAG VIIGLIA ZVFHAS BY PVGEEEL VVCPAGXH RG CETNPRE OIFMEEPPS GAEK JP UAWIIFEOBW XYR ERVVO: KUP WEBXVE SAQ NWVQ DEIXVRY LLCAESRES VG XLEY, CUHWVA MY N LITEPT JHVU. BYCR PI XHPSFXH KUP LRGKKU ZF GAEK JZRQ, XETU NOYNQE OPCNFI RA ZRQBRREJ SUBJK PTPUXV, RAO TUX AYBWE ONRUYP FREP FCPN OXJFEP DNPR. KUP SRVVVG HOEW, MK GFRAXH FHE, WNL XYR YAZX SW GSE YTQG BY OHK SNA EAOEI.";
+$('cIn').value=CAESAR; $('vIn').value=VIG;
+function caesar(){
+  const k=+$('cShift').value; $('cShiftV').textContent=k+' ('+AZ[k]+')';
+  const ct=$('cIn').value, pt=shiftText(ct,k);
+  freqChart($('cChart'),pct(counts(letters(pt))),780,190);
+  $('cOut').innerHTML='<span class="lbl">Your decryption</span>'+escapeHtml(pt);
+  const c=counts(letters(ct)), sc=AZ.split('').map((_,s)=>chi2(c,s)), best=sc.indexOf(Math.min(...sc));
+  const svg=$('cScoreChart'); svg.innerHTML=''; const W=780,H=130,bw=(W-28)/26, mx=Math.max(...sc);
+  sc.forEach((v,s)=>{ const h=(v/mx)*(H-40); el('rect',{x:14+s*bw+bw*.15,y:H-22-h,width:bw*.7,height:h,rx:2,fill:s===best?'#e2525c':(s===k?'#d4a85a':'#34405e')},svg);
+    const t=el('text',{x:14+s*bw+bw/2,y:H-6,'text-anchor':'middle',class:'lbl'},svg); t.textContent=s; });
+}
+function escapeHtml(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+$('cShift').oninput=caesar; $('cIn').oninput=caesar;
+$('cScores').onclick=()=>{const w=$('cScoreWrap'); const on=w.style.display==='none'; w.style.display=on?'':'none'; $('cScores').textContent=on?'Hide the scores':'Show the scores';};
+caesar();
+
+/* ---------------- Vigenère ---------------- */
+let L=1, key=[0];
+function analyse(){
+  const s=letters($('vIn').value);
+  $('vIoc').innerHTML=`${s.length} letters · index of coincidence of the whole text: <b>${ioc(counts(s)).toFixed(4)}</b> (English ≈ 0.066, random ≈ 0.038)`;
+  // Kasiski: repeated trigrams and their distances
+  const pos={}; for(let i=0;i+3<=s.length;i++){const g=s.substr(i,3); (pos[g]=pos[g]||[]).push(i);}
+  const reps=Object.entries(pos).filter(([g,p])=>p.length>1).map(([g,p])=>({g,d:p.slice(1).map((x,j)=>x-p[j])})).sort((a,b)=>b.d.length-a.d.length).slice(0,8);
+  const fac=[2,3,4,5,6,7,8,9,10,11,12], tally=fac.map(f=>reps.reduce((a,r)=>a+r.d.filter(d=>d%f===0).length,0));
+  let h='<table class="kas"><tr><th>Repeat</th><th>Distances</th><th>Divisible by '+fac.join(' ')+'</th></tr>';
+  for(const r of reps) h+=`<tr><td>${r.g}</td><td>${r.d.join(', ')}</td><td>${fac.map(f=>`<span class="f ${r.d.some(d=>d%f===0)?'y':''}">${f}</span>`).join('')}</td></tr>`;
+  h+=`<tr><th>Total</th><td></td><td>${tally.map((t,i)=>`<span class="f ${t===Math.max(...tally)?'y':''}">${t}</span>`).join('')}</td></tr></table>`;
+  if(!reps.length) h='<p class="stat">No repeated three-letter chunks found. The text may be too short.</p>';
+  $('vKas').innerHTML=h;
+  // IoC by key length
+  const svg=$('vIocChart'); svg.innerHTML=''; const W=780,H=180,N=15,bw=(W-60)/N, mx=0.08, y=v=>H-26-(Math.min(v,mx)/mx)*(H-46);
+  for(const [v,c,t] of [[0.066,'#5fd0d8','English'],[0.038,'#8a8577','random']]){ el('line',{x1:44,x2:W-10,y1:y(v),y2:y(v),stroke:c,'stroke-dasharray':'5 5'},svg); const tt=el('text',{x:4,y:y(v)+4},svg); tt.textContent=v.toFixed(3); tt.setAttribute('fill',c);}
+  for(let l=1;l<=N;l++){
+    let sum=0; for(let j=0;j<l;j++){let col=''; for(let i=j;i<s.length;i+=l) col+=s[i]; sum+=ioc(counts(col));}
+    const v=sum/l, g=el('g',{class:'hit'},svg), x=50+(l-1)*bw;
+    el('rect',{x:x,y:14,width:bw,height:H-40,fill:'transparent'},g);
+    el('rect',{class:'bar',x:x+bw*.18,y:y(v),width:bw*.64,height:H-26-y(v),rx:3,fill:l===L?'#e2525c':'#d4a85a',opacity:l===L?1:.8},g);
+    const t=el('text',{x:x+bw/2,y:H-8,'text-anchor':'middle',class:'lbl'},g); t.textContent=l;
+    g.onclick=()=>{L=l; key=new Array(L).fill(0); analyse();};
+  }
+  columns();
+}
+function columns(){
+  const s=letters($('vIn').value), wrap=$('vCols'); wrap.innerHTML='';
+  for(let j=0;j<L;j++){
+    let col=''; for(let i=j;i<s.length;i+=L) col+=s[i];
+    const c=counts(col), d=document.createElement('div'); d.className='col';
+    d.innerHTML=`<div class="hd"><span>Column ${j+1} · ${col.length} letters</span><span><button data-d="-1">◀</button> <b>${AZ[key[j]]}</b> <button data-d="1">▶</button></span></div>`;
+    const svg=el('svg',{},d); const dec=c.map((_,i)=>c[(i+key[j])%26]); freqChart(svg,pct(dec),260,90,{small:true});
+    d.querySelectorAll('button').forEach(b=>b.onclick=()=>{key[j]=(key[j]+ +b.dataset.d+26)%26; columns();});
+    wrap.appendChild(d);
+  }
+  $('vKey').textContent=key.map(k=>AZ[k]).join('');
+  let i=0; const pt=$('vIn').value.toUpperCase().replace(/[A-Z]/g,ch=>AZ[(ch.charCodeAt(0)-65-key[(i++)%L]+26)%26]);
+  $('vOut').innerHTML='<span class="lbl">Your decryption</span>'+escapeHtml(pt);
+}
+$('vAuto').onclick=()=>{ const s=letters($('vIn').value);
+  for(let j=0;j<L;j++){ let col=''; for(let i=j;i<s.length;i+=L) col+=s[i]; const c=counts(col); let b=0,bv=1e9; for(let k=0;k<26;k++){const v=chi2(c,k); if(v<bv){bv=v;b=k;}} key[j]=b; }
+  columns(); };
+$('vZero').onclick=()=>{key=new Array(L).fill(0); columns();};
+$('vIn').oninput=analyse;
+analyse();
+</script>
+</body>
+</html>
