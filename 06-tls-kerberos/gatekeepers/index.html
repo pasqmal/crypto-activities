@@ -90,6 +90,8 @@ input[type=range]{accent-color:var(--gold); width:260px}
 .ans.good{background:rgba(143,224,160,.08); border:1px solid rgba(143,224,160,.35)}
 .ans.bad{background:rgba(226,82,92,.08); border:1px solid rgba(226,82,92,.35)}
 .verdict{font-weight:700}
+.how{margin:12px 0 4px; padding:10px 16px; border:1px solid var(--line); border-radius:12px; background:var(--card2); font-size:15px}
+.how summary{color:var(--gold); cursor:pointer}
 @media(max-width:820px){.panels{grid-template-columns:1fr}}
 </style>
 </head>
@@ -106,13 +108,19 @@ input[type=range]{accent-color:var(--gold); width:260px}
   <section class="card">
   <h2><span class="num">Exercise 1 · TLS 1.3</span>The handshake, step by step</h2>
   <p>Step through what happens when your browser connects to <code>https://bank.example</code>. Watch which <b>keys</b> exist at each point and what an <b>eavesdropper</b> on the Wi‑Fi can read. Messages in <span class="enc">gold boxes</span> are encrypted.</p>
-  <svg id="tls" class="chart" viewBox="0 0 780 470"></svg>
+  <svg id="tls" class="chart" viewBox="0 0 780 490"></svg>
   <div class="bx-narr" id="tlsNarr"></div>
   <div class="panels">
     <div class="calc" id="tlsKeys"></div>
     <div class="calc" id="tlsEve"></div>
   </div>
   <div class="controls"><button id="tlsBack">← Back</button><button id="tlsNext" class="alt">Next message</button></div>
+  <details class="how"><summary>Why TLS 1.3 is faster than TLS 1.2</summary>
+    <p>Count the <b>round trips</b> (RTT: a message to the server and an answer back) before the browser can send its first request.</p>
+    <p><b>TLS 1.2: 2 RTT.</b> (1) ClientHello → ServerHello, Certificate, ServerKeyExchange, ServerHelloDone. (2) ClientKeyExchange, ChangeCipherSpec, Finished → ChangeCipherSpec, Finished. Only then can the request go. The client had to wait to learn which key exchange the server picked before sending its key share.</p>
+    <p><b>TLS 1.3: 1 RTT.</b> The client <i>guesses</i> the key exchange and sends its key share gˣ in the very first message, so the server can answer with everything at once (messages 2–6 above) and the client sends Finished together with its request.</p>
+    <p><b>0‑RTT (optional).</b> When reconnecting to a server it has talked to before, the client can use a pre‑shared key from the earlier session and send “early data” in its very first flight. The price: early data has no forward secrecy and can be <b>replayed</b> by an attacker, so servers should only accept it for safe, repeatable requests (like a GET, not a payment).</p>
+  </details>
   </section>
 
   <section class="card">
@@ -176,20 +184,25 @@ function seq(svg,actors,msgs,i,rowH,top){
 }
 
 /* ---- TLS 1.3 ---- */
-const TA=[{id:'C',n:'Your browser',c:'#5fd0d8',x:120},{id:'S',n:'bank.example',c:'#e2525c',x:660}];
+const TA=[{id:'C',n:'Your browser',c:'#5fd0d8',x:175},{id:'S',n:'bank.example',c:'#e2525c',x:605}];
 const TM=[
  {f:'C',t:'S',txt:'ClientHello: random, ciphers, key_share gˣ, name',why:'The browser says hello: a random number, the cipher suites it supports, the server name it wants (SNI), and straight away a Diffie–Hellman <b>key share gˣ</b> (x is a fresh secret).',keys:['client: secret x'],eve:['server name bank.example','client random','gˣ (can’t find x: discrete log)']},
- {f:'S',t:'C',txt:'ServerHello: random, chosen cipher, key_share gʸ',why:'The server picks a cipher (e.g. AES‑128‑GCM) and sends its own key share <b>gʸ</b>. Both sides can now compute the DH secret <b>gˣʸ</b> and derive <b>handshake keys</b> from it with a key‑derivation function (HKDF). From here on, everything is encrypted.',keys:['shared DH secret gˣʸ (both)','handshake keys (both)'],eve:['server random','chosen cipher','gʸ','(cannot compute gˣʸ)']},
+ {f:'S',t:'C',txt:'ServerHello: random, chosen cipher, key_share gʸ',why:'The server picks a cipher (e.g. AES‑128‑GCM) and sends its own key share <b>gʸ</b>. (Messages 2–6 are shown one at a time here, but the server sends them all together in <b>one flight</b>, without waiting.) Both sides can now compute the DH secret <b>gˣʸ</b> and derive <b>handshake keys</b> from it with a key‑derivation function (HKDF). From here on, everything is encrypted.',keys:['shared DH secret gˣʸ (both)','handshake keys (both)'],eve:['server random','chosen cipher','gʸ','(cannot compute gˣʸ)']},
  {f:'S',t:'C',txt:'{EncryptedExtensions}',enc:1,why:'Extra settings (e.g. which application protocol, HTTP/2), now hidden from eavesdroppers.',keys:[],eve:['ciphertext only']},
  {f:'S',t:'C',txt:'{Certificate: bank.example’s cert chain}',enc:1,why:'The server sends its <b>certificate chain</b>, already encrypted under the handshake keys (in TLS 1.2 it travelled in the clear): “the public key of bank.example is …”, signed by a Certificate Authority the browser trusts (see Exercise 2).',keys:[],eve:['ciphertext only (in TLS 1.2 the certificate was visible)']},
  {f:'S',t:'C',txt:'{CertificateVerify: Sign(transcript)}',enc:1,why:'The server <b>signs everything exchanged so far</b>, including gˣ and gʸ, with the private key matching its certificate. This proves that the party who chose gʸ really is bank.example. A man‑in‑the‑middle cannot make this signature.',keys:['browser now knows it is really bank.example'],eve:['ciphertext only']},
  {f:'S',t:'C',txt:'{Finished: MAC(transcript)}',enc:1,why:'A <b>MAC</b> over the whole handshake using a key derived from the handshake secret. It confirms both sides saw exactly the same messages (no one deleted or changed, say, the cipher list to force a weaker one).',keys:['application traffic keys (server side)'],eve:['ciphertext only']},
- {f:'C',t:'S',txt:'{Finished: MAC(transcript)}',enc:1,why:'The browser checks the signature and the server’s MAC, then sends its own Finished. The handshake took just <b>one round trip</b>.',keys:['application traffic keys (both)'],eve:['ciphertext only']},
+ {f:'C',t:'S',txt:'{Finished: MAC(transcript)}',enc:1,why:'The browser checks the signature and the server’s MAC, then sends its own Finished. The client’s Finished and its first request (message 8) also travel together. The whole handshake took just <b>one round trip</b> before the first request is sent.',keys:['application traffic keys (both)'],eve:['ciphertext only']},
  {f:'C',t:'S',txt:'[GET /account, cookie …]',enc:1,why:'Application data, encrypted and authenticated with AES‑GCM under the application keys. After the session, x and y are deleted: even if the server’s certificate key is stolen later, this conversation can’t be decrypted (<b>forward secrecy</b>).',keys:['x, y deleted after the session'],eve:['ciphertext and its length','IP addresses and timing']}
 ];
 let ti=0;
 function tls(){
   seq($('tls'),TA,TM,ti,54,86);
+  const svg=$('tls'), bracket=(k1,k2,x,label,dir)=>{ const y1=86+k1*54-30, y2=86+k2*54+6;
+    el('path',{d:`M${x-6*dir},${y1} h${6*dir} V${y2} h${-6*dir}`,fill:'none',stroke:'#d4a85a','stroke-width':1.5},svg);
+    const t=el('text',{x:x+10*dir,y:(y1+y2)/2+4,'text-anchor':dir>0?'start':'end',fill:'#d4a85a','font-size':11},svg); t.textContent=label; };
+  if(ti>=1) bracket(1,Math.min(ti,5),630,ti>=5?'one flight':'flight…',1);
+  if(ti>=6) bracket(6,ti,150,'one flight',-1);
   const m=TM[ti]; $('tlsNarr').innerHTML=`<div class="stp">Message ${ti+1} of ${TM.length}</div>${m.why}`;
   const keys=TM.slice(0,ti+1).flatMap(x=>x.keys);
   $('tlsKeys').innerHTML='<div class="t">Keys and knowledge so far</div>'+(keys.length?keys.map(k=>`• <span class="g">${k}</span>`).join('<br>'):'<span class="m">nothing yet</span>');
