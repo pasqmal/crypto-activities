@@ -116,7 +116,7 @@ input[type=range]{accent-color:var(--gold); width:240px}
     <label>Common colour <input type="color" id="cc" value="#f1c40f"></label>
   </div>
   <div class="paint" id="paint"></div>
-  <div class="controls"><button id="unmix" class="alt">Eve tries to un‑mix</button><span class="stat">Real paint can’t be un‑mixed. Can our digital paint?</span></div>
+  <div class="controls"><button id="unmix" class="alt">Eve tries to un‑mix</button><span class="stat">Real paint can’t be un‑mixed. Can Eve un‑mix our digital paint and recover Alice’s secret?</span></div>
   <div class="calc" id="eve" style="display:none"></div>
   </section>
 
@@ -196,11 +196,15 @@ function paint(){
 }
 for(const id of ['ca','cb','cc']) $(id).oninput=paint;
 $('unmix').onclick=()=>{
-  const a=h2c($('ca').value), b=h2c($('cb').value), c=h2c($('cc').value), A=mix(c,a);
-  const ga=[0,1,2].map(i=>2*A[i]-c[i]);
-  $('eve').style.display=''; $('eve').innerHTML=`<div><span class="k">Eve knows</span>Alice’s mixture = (common + secret) / 2</div>
-  <div><span class="k">so she computes</span>secret = 2 × mixture − common = <span class="r">${c2h(ga)}</span> <span style="display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:middle;background:${c2h(ga)}"></span> (Alice’s real secret: ${$('ca').value})</div>
-  <div class="note">Digital averaging is trivially reversible, so this “paint” gives no security. Real Diffie–Hellman needs a mixing step that is easy one way and infeasible to undo: see Exercise 2.</div>`;
+  const a=h2c($('ca').value), b=h2c($('cb').value), c=h2c($('cc').value), A=mix(c,a), Bm=mix(c,b);
+  const ga=[0,1,2].map(i=>2*A[i]-c[i]), K=[0,1,2].map(i=>(2*Bm[i]+ga[i])/3), same=c2h(ga)===$('ca').value.toLowerCase();
+  const dot=h=>`<span style="display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:middle;background:${h}"></span>`;
+  $('eve').style.display=''; $('eve').innerHTML=`<div class="note" style="margin-bottom:6px">This is the point of the exercise: Eve <b>succeeds</b>. Our digital “paint” is not a one‑way function.</div>
+  <div><span class="k">Eve sees</span>common ${dot($('cc').value)} and Alice’s mixture ${dot(c2h(A))}, where mixture = (common + secret) / 2</div>
+  <div><span class="k">so she solves for</span>secret = 2 × mixture − common = <span class="r">${c2h(ga)}</span> ${dot(c2h(ga))}</div>
+  <div><span class="k">compare</span>Alice’s real secret = ${$('ca').value} ${dot($('ca').value)} ${same?'<b class="r">identical: Eve has recovered Alice’s secret</b>':''}</div>
+  <div><span class="k">then she mixes</span>Bob’s mixture + recovered secret = ${c2h(K)} ${dot(c2h(K))} <b class="r">the shared colour</b></div>
+  <div class="note">Averaging colours is easy to reverse, so this version gives no security at all. Real paint is hard to un‑mix, and real Diffie–Hellman replaces mixing with g<sup>a</sup> mod p, which is easy to compute but infeasible to reverse: see Exercise 2.</div>`;
 };
 paint();
 
