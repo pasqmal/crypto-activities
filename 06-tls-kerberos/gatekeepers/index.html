@@ -168,11 +168,11 @@ function seq(svg,actors,msgs,i,rowH,top){
     const t=el('text',{x:a.x,y:27,'text-anchor':'middle',fill:a.c,'font-weight':700},svg); t.textContent=a.n;
     if(a.s){ const t2=el('text',{x:a.x,y:42,'text-anchor':'middle','font-size':10,fill:'#8a8577'},svg); t2.textContent=a.s; } }
   msgs.forEach((m,k)=>{ if(k>i) return; const A=actors.find(a=>a.id===m.f).x, Bx=actors.find(a=>a.id===m.t).x, y=top+k*rowH, cur=k===i, col=cur?'#efe6d2':'rgba(239,230,210,.4)';
-    const L=Math.min(A,Bx), R=Math.max(A,Bx), w=Math.min(R-L-30, m.txt.length*7.6+18);
+    const L=Math.min(A,Bx), R=Math.max(A,Bx), w=Math.min(R-L-30, (m.txt.length+3)*7.6+18);
     if(m.enc) el('rect',{x:(A+Bx)/2-w/2,y:y-26,width:w,height:21,rx:5,fill:cur?'rgba(212,168,90,.15)':'none',stroke:cur?'#d4a85a':'rgba(212,168,90,.35)'},svg);
     el('line',{x1:A,y1:y,x2:Bx+(Bx>A?-8:8),y2:y,stroke:col,'stroke-width':cur?2.5:1.5},svg);
     el('path',{d:`M${Bx},${y} l${Bx>A?-10:10},-6 v12 z`,fill:col},svg);
-    const t=el('text',{x:(A+Bx)/2,y:y-11,'text-anchor':'middle',fill:cur?(m.enc?'#d4a85a':'#efe6d2'):'#8a8577'},svg); t.textContent=m.txt; });
+    const t=el('text',{x:(A+Bx)/2,y:y-11,'text-anchor':'middle',fill:cur?(m.enc?'#d4a85a':'#efe6d2'):'#8a8577'},svg); t.textContent=`${k+1}. ${m.txt}`; });
 }
 
 /* ---- TLS 1.3 ---- */
@@ -181,7 +181,7 @@ const TM=[
  {f:'C',t:'S',txt:'ClientHello: random, ciphers, key_share gˣ, name',why:'The browser says hello: a random number, the cipher suites it supports, the server name it wants (SNI), and straight away a Diffie–Hellman <b>key share gˣ</b> (x is a fresh secret).',keys:['client: secret x'],eve:['server name bank.example','client random','gˣ (can’t find x: discrete log)']},
  {f:'S',t:'C',txt:'ServerHello: random, chosen cipher, key_share gʸ',why:'The server picks a cipher (e.g. AES‑128‑GCM) and sends its own key share <b>gʸ</b>. Both sides can now compute the DH secret <b>gˣʸ</b> and derive <b>handshake keys</b> from it with a key‑derivation function (HKDF). From here on, everything is encrypted.',keys:['shared DH secret gˣʸ (both)','handshake keys (both)'],eve:['server random','chosen cipher','gʸ','(cannot compute gˣʸ)']},
  {f:'S',t:'C',txt:'{EncryptedExtensions}',enc:1,why:'Extra settings (e.g. which application protocol, HTTP/2), now hidden from eavesdroppers.',keys:[],eve:['ciphertext only']},
- {f:'S',t:'C',txt:'{Certificate: bank.example ← CA}',enc:1,why:'The server sends its <b>certificate chain</b>: “the public key of bank.example is …”, signed by a Certificate Authority the browser trusts (see Exercise 2).',keys:[],eve:['ciphertext only (in TLS 1.2 the certificate was visible)']},
+ {f:'S',t:'C',txt:'{Certificate: bank.example’s cert chain}',enc:1,why:'The server sends its <b>certificate chain</b>, already encrypted under the handshake keys (in TLS 1.2 it travelled in the clear): “the public key of bank.example is …”, signed by a Certificate Authority the browser trusts (see Exercise 2).',keys:[],eve:['ciphertext only (in TLS 1.2 the certificate was visible)']},
  {f:'S',t:'C',txt:'{CertificateVerify: Sign(transcript)}',enc:1,why:'The server <b>signs everything exchanged so far</b>, including gˣ and gʸ, with the private key matching its certificate. This proves that the party who chose gʸ really is bank.example. A man‑in‑the‑middle cannot make this signature.',keys:['browser now knows it is really bank.example'],eve:['ciphertext only']},
  {f:'S',t:'C',txt:'{Finished: MAC(transcript)}',enc:1,why:'A <b>MAC</b> over the whole handshake using a key derived from the handshake secret. It confirms both sides saw exactly the same messages (no one deleted or changed, say, the cipher list to force a weaker one).',keys:['application traffic keys (server side)'],eve:['ciphertext only']},
  {f:'C',t:'S',txt:'{Finished: MAC(transcript)}',enc:1,why:'The browser checks the signature and the server’s MAC, then sends its own Finished. The handshake took just <b>one round trip</b>.',keys:['application traffic keys (both)'],eve:['ciphertext only']},
